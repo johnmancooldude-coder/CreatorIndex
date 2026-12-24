@@ -238,4 +238,5 @@ exportData=function(){let blob=new Blob([JSON.stringify({version:3,creators,vide
 const baseImport=importData;
 importData=function(e){let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);if(!Array.isArray(d.creators))throw 0;if(!confirm('Replace your current CreatorIndex data with this backup?'))return;creators=d.creators;videos=d.videos||[];history=d.history||[];activity=d.activity||[];simDay=d.simDay||1;newsItems=d.newsItems||[];collabs=d.collabs||[];persistV3();renderAll();toast('Backup imported')}catch{alert('Invalid CreatorIndex backup file.')}e.target.value=''};r.readAsText(f)};
 renderAll();
+startTimer();
 
