@@ -14,7 +14,9 @@ async function saveNow(){if(!saveId)return 'No active save is open.';clearTimeou
 function persistAll(){if(!saveId)return;clearTimeout(timerSave);let id=saveId;timerSave=setTimeout(()=>{let d=snapshot();queue=queue.then(async()=>{if(saveId!==id)return;let err=await write(id,d),flag=document.getElementById('cloudFlag');if(flag)flag.textContent=err?'⚠ Save error':'☁ Cloud synced';if(err){msg('Save failed: '+err);console.error('CreatorIndex cloud save:',err)}})},1200)}
 window.ciSaveNow=saveNow;
 persist= persistAll;persistV3=persistAll;
-const origSignOut=()=>{uid=null;saveId=null;managerOpen=false;managerTask=null;clearTimeout(timerSave);app.style.display='none';gate.style.display='flex';wait.style.display='none'};
-db.auth.getSession().then(async({data})=>{if(data.session){uid=data.session.user.id;let active=localStorage.getItem('ci_active_save');if(active){let check=await db.from('ci_saves').select('id').eq('id',active).maybeSingle();if(check.data?.id){await load(active);return}localStorage.removeItem('ci_active_save')}manager()}else origSignOut()});
-db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){uid=null;origSignOut()}else if(session&&event==='SIGNED_IN'){if(uid!==session.user.id){uid=session.user.id;manager()}}});
+const origSignOut=()=>{uid=null;saveId=null;managerOpen=false;managerTask=null;clearTimeout(timerSave);localStorage.removeItem('ci_active_save');app.style.display='none';gate.style.display='flex';wait.style.display='none'};
+let initTask=null;
+async function initialize(user){if(initTask)return initTask;initTask=(async()=>{uid=user.id;if(saveId)return;let active=localStorage.getItem('ci_active_save');if(active){let check=await db.from('ci_saves').select('id').eq('id',active).maybeSingle();if(check.data?.id){await load(active);return}if(check.error){console.error('Could not verify active CreatorIndex save:',check.error);return}localStorage.removeItem('ci_active_save')}if(!saveId)await manager()})();try{await initTask}finally{initTask=null}}
+db.auth.getSession().then(({data,error})=>{if(error){console.error('CreatorIndex session check failed:',error);return}if(data.session)initialize(data.session.user);else origSignOut()});
+db.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){origSignOut()}else if(session&&(event==='SIGNED_IN'||event==='TOKEN_REFRESHED'||event==='USER_UPDATED')){initialize(session.user)}});
 })();
