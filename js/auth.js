@@ -1,8 +1,7 @@
 
 (()=>{
- const cfg=window.CREATORINDEX_CONFIG;
- if(!cfg?.supabaseUrl||!cfg?.supabasePublishableKey){document.getElementById('authMsg').textContent='Missing config.js. Add it to the repository root.';return;}
- const client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey);
+ const client=window.ciSupabase;
+ if(!client){document.getElementById('authMsg').textContent='Supabase client failed to initialize. Check config.js and the Supabase library.';return;}
  let mode='signin';
  const gate=document.getElementById('authGate'),wait=document.getElementById('workspaceWait'),form=document.getElementById('authForm'),msg=document.getElementById('authMsg'),submit=document.getElementById('authSubmit'),password=document.getElementById('authPassword');
  const say=t=>msg.textContent=t;
