@@ -1,5 +1,5 @@
 
-(()=>{const cfg=window.CREATORINDEX_CONFIG;if(!cfg?.supabaseUrl||!cfg?.supabasePublishableKey){console.error('CreatorIndex config.js is missing');return}const db=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey);let uid=null,saveId=null,queue=Promise.resolve(),timerSave=null;
+(()=>{const db=window.ciSupabase;if(!db){console.error('CreatorIndex Supabase client failed to initialize.');return}let uid=null,saveId=null,queue=Promise.resolve(),timerSave=null;
 const wait=document.getElementById('workspaceWait'),gate=document.getElementById('authGate'),app=document.querySelector('.app');
 const msg=t=>{let e=document.getElementById('saveMsg');if(e)e.textContent=t};
 function esc2(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
