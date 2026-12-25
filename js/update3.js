@@ -32,7 +32,7 @@
  let engagementSettings={...engagementDefaults,...readLocal('ci3_engagement_settings',{})};
  const hashNumber=value=>{let h=2166136261;for(const ch of String(value||'')){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
  const videoVariation=(v,seed)=>{const span=Math.max(0,Math.min(60,+engagementSettings.variation||0));return 1+((hashNumber(v.id+':'+seed)%10001)/10000-0.5)*2*span/100};
- const engagementLikes=v=>{const lo=Math.max(1,Math.min(1000,+engagementSettings.likesMin||5)),hi=Math.max(lo,Math.min(1000,+engagementSettings.likesMax||7));const ratio=lo+(hashNumber(v.id+':likes')%10001)/10000*(hi-lo);return Math.floor(Math.max(0,+v.views||0)/ratio)+Math.max(0,Math.floor(+v.manualLikes||+v.likes||0))};
+ const engagementLikes=v=>{const lo=Math.max(1,Math.min(1000,+engagementSettings.likesMin||5)),hi=Math.max(lo,Math.min(1000,+engagementSettings.likesMax||7));const baseRatio=lo+(hashNumber(v.id+':likes')%10001)/10000*(hi-lo);const ratio=Math.max(1,baseRatio*videoVariation(v,'likes'));return Math.floor(Math.max(0,+v.views||0)/ratio)+Math.max(0,Math.floor(+v.manualLikes||+v.likes||0))};
  const engagementCommentRate=v=>{const c=creators.find(x=>x.id===v.creatorId),subs=+c?.subs||0;return Math.max(1,subs>=500000?(+engagementSettings.largeComments||300):subs>=50000?(+engagementSettings.mediumComments||218):(+engagementSettings.smallComments||136))*videoVariation(v,'comments')};
  const engagementCommentCount=v=>Math.floor(Math.max(0,+v.views||0)/engagementCommentRate(v))+(videoComments[v.id]||[]).length+(Array.isArray(v.comments)?v.comments.length:0);
  function addEngagementSettings(){
