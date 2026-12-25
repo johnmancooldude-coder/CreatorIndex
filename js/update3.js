@@ -40,6 +40,8 @@
   const rows=videos.filter(v=>{const c=creators.find(x=>x.id===v.creatorId);return(v.title||'').toLowerCase().includes(q)||(c?.name||'').toLowerCase().includes(q)}).filter(v=>cat==='all'||v.category===cat).sort((a,b)=>(+b.views||0)-(+a.views||0));
   $('youtubeFeed').innerHTML=rows.map(v=>videoCard(v,creators.find(c=>c.id===v.creatorId))).join('')||'<div class="empty">No videos match your search.</div>';
  };
+ const oldTrendingRender=window.renderTrending;
+ window.renderTrending=function(){oldTrendingRender();const host=$('videoList');if(!host)return;host.querySelectorAll('.video-card').forEach(card=>{const heading=card.querySelector('h3')?.textContent||'',clean=heading.replace(/^\\d+\\.\\s*/,''),v=videos.find(x=>x.title===clean);if(v){const fresh=document.createElement('div');fresh.innerHTML=videoCard(v,creators.find(c=>c.id===v.creatorId));card.replaceWith(fresh.firstElementChild)}})};
  const oldChannelRender=window.renderChannelPage;
  window.renderChannelPage=function(){
   oldChannelRender();const c=creators.find(x=>x.id===activeChannelId);if(!c)return;
