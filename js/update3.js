@@ -1,0 +1,81 @@
+/* CreatorIndex 3.0 feature completion layer */
+(function(){
+ const $=id=>document.getElementById(id);
+ const readLocal=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}};
+ const saveExtras=()=>{localStorage.setItem('ci3_video_comments',JSON.stringify(videoComments));localStorage.setItem('ci3_archive_notes',JSON.stringify(archiveNotes))};
+ let videoComments=readLocal('ci3_video_comments',{});
+ let archiveNotes=readLocal('ci3_archive_notes',[]);
+ const safeUrl=value=>{try{const u=new URL(String(value||''));return ['http:','https:'].includes(u.protocol)?u.href:''}catch{return ''}};
+ const img=(url,cls='thumb')=>url?'<div class="'+cls+'"><img src="'+esc(url)+'" alt="" loading="lazy" onerror="this.parentElement.innerHTML=\'▶\'"></div>':'<div class="'+cls+'">▶</div>';
+ const originalOpenVideo=window.openVideo, originalEditVideo=window.editVideo, originalSaveVideo=window.saveVideo;
+ function addVideoFields(){
+  const grid=$('videoForm')?.querySelector('.formgrid');if(!grid||$('vThumbnail'))return;
+  grid.insertAdjacentHTML('beforeend',`
+   <div class="fg full"><label>THUMBNAIL IMAGE URL (OPTIONAL)</label><input class="field" id="vThumbnail" type="url" placeholder="https://example.com/thumbnail.jpg"></div>
+   <div class="fg full"><label>VIDEO DESCRIPTION</label><textarea class="field" id="vDescription" rows="3" maxlength="2000" placeholder="What is this video about?"></textarea></div>
+   <div class="fg"><label>VIDEO LENGTH</label><input class="field" id="vDuration" placeholder="e.g. 12:48" maxlength="12"></div>
+   <div class="fg"><label>FORMAT</label><select class="field" id="vFormat"><option value="Video">Regular video</option><option value="Short">Short</option><option value="Livestream">Livestream</option></select></div>`);
+ }
+ window.openVideo=function(){originalOpenVideo();addVideoFields();$('vThumbnail').value='';$('vDescription').value='';$('vDuration').value='';$('vFormat').value='Video'};
+ window.editVideo=function(id){originalEditVideo(id);addVideoFields();const v=videos.find(x=>x.id===id);if(v){$('vThumbnail').value=v.thumbnail||'';$('vDescription').value=v.description||'';$('vDuration').value=v.duration||'';$('vFormat').value=v.format||'Video'}};
+ window.saveVideo=function(e){
+  e.preventDefault();addVideoFields();
+  const id=editingVideoId,old=videos.find(v=>v.id===id),before=old?{...old}:null;
+  originalSaveVideo(e);
+  const target=old||videos[videos.length-1];if(!target)return;
+  target.thumbnail=safeUrl($('vThumbnail').value);target.description=$('vDescription').value.trim();target.duration=$('vDuration').value.trim();target.format=$('vFormat').value;
+  target.likes=Math.max(0,Math.floor(+target.likes||0));target.comments=Array.isArray(target.comments)?target.comments:[];
+  persist();renderAll();
+ };
+ function videoCard(v,creator,compact=false){
+  const comments=videoComments[v.id]||[];
+  return '<article class="video-card v3-video">'+img(v.thumbnail)+( '<div style="flex:1;min-width:0"><h3>'+esc(v.title)+'</h3><small>'+esc(creator?.name||'Unknown creator')+' · '+esc(v.category||'Other')+' · '+esc(v.format||'Video')+(v.duration?' · '+esc(v.duration):'')+'</small><p class="muted v3-desc">'+esc(v.description||'No description added.')+'</p><div class="v3-actions"><b>'+fmt(v.views)+' views</b><button class="btn sm" onclick="toggleVideoLike(\''+v.id+'\')">♥ '+fmt(v.likes||0)+'</button><button class="btn sm" onclick="toggleVideoComments(\''+v.id+'\')">Comments · '+fmt(comments.length+(v.comments?.length||0))+'</button>'+(creator?'<button class="btn sm" onclick="viewProfile(\''+creator.id+'\')">Channel</button>':'')+'<button class="btn sm" onclick="editVideo(\''+v.id+'\')">Edit</button></div><div id="v3comments-'+esc(v.id)+'" class="v3-commentbox" style="display:none"><div class="v3-commentlist">'+comments.map(c=>'<p><b>'+esc(c.author)+'</b> '+esc(c.text)+'</p>').join('')+'</div><form onsubmit="addVideoComment(event,\''+v.id+'\')"><input class="field" name="comment" maxlength="300" placeholder="Write a comment…" required><button class="btn sm primary">Post</button></form></div></div>')+'</article>';
+ }
+ window.toggleVideoLike=function(id){const v=videos.find(x=>x.id===id);if(!v)return;v.likes=Math.max(0,Math.floor(+v.likes||0))+1;persist();renderAll()};
+ window.toggleVideoComments=function(id){const el=$('v3comments-'+id);if(el)el.style.display=el.style.display==='none'?'block':'none'};
+ window.addVideoComment=function(e,id){e.preventDefault();const v=videos.find(x=>x.id===id),input=e.currentTarget.elements.comment,text=input.value.trim();if(!v||!text)return;(videoComments[id]||(videoComments[id]=[])).push({author:'You',text,date:new Date().toISOString()});saveExtras();renderAll();const box=$('v3comments-'+id);if(box)box.style.display='block'};
+ window.renderYouTube=function(){
+  if(!$('youtubeFeed'))return;videos.forEach(updateVideoMomentum);
+  const q=($('ytSearch')?.value||'').toLowerCase(),cat=$('ytCategory')?.value||'all';
+  const rows=videos.filter(v=>{const c=creators.find(x=>x.id===v.creatorId);return(v.title||'').toLowerCase().includes(q)||(c?.name||'').toLowerCase().includes(q)}).filter(v=>cat==='all'||v.category===cat).sort((a,b)=>(+b.views||0)-(+a.views||0));
+  $('youtubeFeed').innerHTML=rows.map(v=>videoCard(v,creators.find(c=>c.id===v.creatorId))).join('')||'<div class="empty">No videos match your search.</div>';
+ };
+ const oldChannelRender=window.renderChannelPage;
+ window.renderChannelPage=function(){
+  oldChannelRender();const c=creators.find(x=>x.id===activeChannelId);if(!c)return;
+  const tab=$('profileContent');if(!tab)return;
+  tab.querySelectorAll('.video-card').forEach(card=>{const title=card.querySelector('h3')?.textContent,v=videos.find(x=>x.creatorId===c.id&&x.title===title);if(v){const fresh=document.createElement('div');fresh.innerHTML=videoCard(v,c);card.replaceWith(fresh.firstElementChild)}});
+  const about=tab.querySelector('.panel');if(activeChannelTab==='about'&&about){const links=[['Website',c.website],['Social 1',c.social1],['Social 2',c.social2]].filter(x=>safeUrl(x[1]));about.insertAdjacentHTML('beforeend',links.map(x=>'<p><b>'+x[0]+':</b> <a target="_blank" rel="noopener noreferrer" href="'+esc(safeUrl(x[1]))+'">'+esc(x[1])+'</a></p>').join(''))}
+ };
+ function addCollabGraph(){
+  const page=$('collabs');if(!page||$('v3Network'))return;
+  const list=$('collabList');if(!list)return;
+  const panel=document.createElement('div');panel.className='panel';panel.innerHTML='<div class="panelhead"><h2>Creator connection network</h2><span class="muted">Collabs and rivalries</span></div><div id="v3Network" class="v3-network"></div>';list.parentNode.insertBefore(panel,list);
+ }
+ const oldRenderCollabs=window.renderCollabs;
+ window.renderCollabs=function(){oldRenderCollabs();addCollabGraph();const host=$('v3Network');if(!host)return;
+  const nodes=creators.slice(0,40),w=720,h=360,cx=w/2,cy=h/2,r=Math.min(145,40+nodes.length*5),pos={};
+  nodes.forEach((c,i)=>{const angle=2*Math.PI*i/Math.max(1,nodes.length)-Math.PI/2;pos[c.id]={x:cx+Math.cos(angle)*r,y:cy+Math.sin(angle)*r}});
+  const edges=collabs.filter(x=>pos[x.a]&&pos[x.b]).map(x=>'<line x1="'+pos[x.a].x+'" y1="'+pos[x.a].y+'" x2="'+pos[x.b].x+'" y2="'+pos[x.b].y+'" stroke="'+(String(x.kind).toLowerCase().includes('rival')?'#ff6475':'#70d6ad')+'" stroke-width="2" opacity=".7"/>').join('');
+  const circles=nodes.map(c=>'<g><circle cx="'+pos[c.id].x+'" cy="'+pos[c.id].y+'" r="18" fill="#344967" stroke="#a9c4ef"/><text x="'+pos[c.id].x+'" y="'+(pos[c.id].y+32)+'" fill="#eaf0fa" text-anchor="middle" font-size="10">'+esc(c.name.slice(0,15))+'</text></g>').join('');
+  host.innerHTML=nodes.length?'<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Creator collaboration network">'+edges+circles+'</svg><p class="muted">Green lines represent collaborations; pink lines represent rivalries. Creators without connections appear as standalone nodes.</p>':'<div class="empty">Add creators to build the network.</div>';
+ };
+ const oldAddCollab=window.addCollab;
+ window.addCollab=function(){if(creators.length<2){toast('You need at least two creators');return}let modal=$('v3CollabModal');if(!modal){modal=document.createElement('div');modal.id='v3CollabModal';modal.className='modalback';modal.innerHTML='<div class="modal"><div class="panelhead"><h2>New creator connection</h2><button class="iconbtn" type="button" onclick="closeModal(\'v3CollabModal\')">✕</button></div><form id="v3CollabForm" onsubmit="saveCreatorConnection(event)"><div class="formgrid"><div class="fg"><label>FIRST CREATOR</label><select class="field" id="v3CollabA" required></select></div><div class="fg"><label>SECOND CREATOR</label><select class="field" id="v3CollabB" required></select></div><div class="fg"><label>CONNECTION TYPE</label><select class="field" id="v3CollabKind"><option>Collaboration</option><option>Rivalry</option></select></div><div class="fg full"><label>DESCRIPTION</label><input class="field" id="v3CollabNote" maxlength="180" placeholder="A short description"></div></div><div class="modalfoot"><button type="button" class="btn" onclick="closeModal(\'v3CollabModal\')">Cancel</button><button class="btn primary">Create connection</button></div></form></div>';document.body.appendChild(modal)}
+  const options=creators.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join('');$('v3CollabA').innerHTML=options;$('v3CollabB').innerHTML=options;$('v3CollabB').selectedIndex=1;$('v3CollabModal').classList.add('show');
+ };
+ window.saveCreatorConnection=function(e){e.preventDefault();const a=creators.find(c=>c.id===$('v3CollabA').value),b=creators.find(c=>c.id===$('v3CollabB').value);if(!a||!b||a.id===b.id){toast('Choose two different creators');return}const kind=$('v3CollabKind').value,note=$('v3CollabNote').value.trim()||'A new creator connection.';collabs.push({id:'x'+Date.now(),a:a.id,b:b.id,kind,note,day:simDay,date:new Date().toISOString()});log(kind+' added',a.name+' × '+b.name);persistV3();closeModal('v3CollabModal');renderAll();toast('Creator connection added')};
+ function addArchive(){
+  const page=$('history');if(!page||$('v3Archive'))return;
+  const panel=document.createElement('div');panel.className='panel';panel.id='v3Archive';panel.innerHTML='<div class="panelhead"><h2>Historical archive</h2><div class="toolbar"><select class="field" id="v3ArchiveYear" onchange="renderArchive()"><option value="all">All years</option></select><button class="btn sm" onclick="exportHistoryArchive()">Export archive CSV</button></div></div><div id="v3ArchiveStats" class="cards"></div><div id="v3ArchiveTable" class="tablewrap"></div>';
+  page.appendChild(panel);
+ }
+ window.renderArchive=function(){addArchive();const dates=history.map(x=>new Date(x.date||dateForDay(x.day))).filter(d=>Number.isFinite(d.getTime())),years=[...new Set(dates.map(d=>d.getFullYear()))].sort((a,b)=>b-a),select=$('v3ArchiveYear'),prior=select.value;select.innerHTML='<option value="all">All years</option>'+years.map(y=>'<option value="'+y+'">'+y+'</option>').join('');select.value=years.includes(+prior)?prior:'all';const selected=select.value,rows=history.filter(x=>selected==='all'||new Date(x.date||dateForDay(x.day)).getFullYear()===+selected).slice().reverse();const start=rows[rows.length-1],end=rows[0],total=x=>x?.items?.reduce((s,c)=>s+(+c.subs||0),0)||0; $('v3ArchiveStats').innerHTML=[['SNAPSHOTS',rows.length],['FIRST TOTAL',start?fmt(total(start)):'—'],['LATEST TOTAL',end?fmt(total(end)):'—'],['CREATORS TRACKED',creators.length]].map(x=>'<div class="stat"><small>'+x[0]+'</small><strong>'+x[1]+'</strong></div>').join('');$('v3ArchiveTable').innerHTML=rows.length?'<table><thead><tr><th>Date</th><th>Total subscribers</th><th>Total views</th><th>Channels tracked</th></tr></thead><tbody>'+rows.slice(0,250).map(x=>'<tr><td>'+new Date(x.date||dateForDay(x.day)).toLocaleDateString()+'</td><td>'+fmt(total(x))+'</td><td>'+fmt(x.items.reduce((s,c)=>s+(+c.views||0),0))+'</td><td>'+x.items.length+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">No snapshots for this period yet. The archive builds from recorded history and never invents earlier data.</div>'};
+ window.exportHistoryArchive=function(){const rows=[['date','total_subscribers','total_views','channels']];history.forEach(x=>rows.push([new Date(x.date||dateForDay(x.day)).toISOString(),x.items.reduce((s,c)=>s+(+c.subs||0),0),x.items.reduce((s,c)=>s+(+c.views||0),0),x.items.length]));const csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.href=url;a.download='creatorindex-history.csv';a.click();URL.revokeObjectURL(url)};
+ const oldHistoryRender=window.renderHistory;window.renderHistory=function(){oldHistoryRender();renderArchive()};
+ const oldRenderAll=window.renderAll;window.renderAll=function(){oldRenderAll();if($('collabs')?.classList.contains('active'))renderCollabs();if($('history')?.classList.contains('active'))renderArchive()};
+ document.addEventListener('DOMContentLoaded',()=>{addVideoFields();addCollabGraph();addArchive();});
+ const style=document.createElement('style');style.textContent=`
+ .v3-video{align-items:start}.v3-video .thumb{height:120px;overflow:hidden}.v3-video .thumb img{width:100%;height:100%;object-fit:cover}.v3-desc{white-space:normal;margin:7px 0}.v3-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}.v3-commentbox{margin-top:10px;padding:10px;background:#0a1018;border:1px solid var(--line);border-radius:9px}.v3-commentbox form{display:flex;gap:7px;margin-top:8px}.v3-commentbox input{flex:1;min-width:0}.v3-commentlist p{margin:5px 0;white-space:normal}.v3-network svg{width:100%;height:auto;max-height:420px;background:#0b111b;border-radius:12px}.v3-network p{font-size:11px}
+ `;document.head.appendChild(style);
+})();
