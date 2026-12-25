@@ -157,6 +157,23 @@
   }
   function render4() { renderNotifications(); renderWorld(); renderVideoAnalytics(); renderTrending(); renderAudience(); }
 
+  // Cloud-save bridge: each CreatorIndex universe owns its own 4.0 feature data.
+  window.ci4ExportState = function () {
+    return JSON.parse(JSON.stringify({videoHistory, notifications, worldEvents, notified}));
+  };
+  window.ci4ImportState = function (state) {
+    state = state && typeof state === 'object' ? state : {};
+    videoHistory = state.videoHistory && typeof state.videoHistory === 'object' ? state.videoHistory : {};
+    notifications = Array.isArray(state.notifications) ? state.notifications : [];
+    worldEvents = Array.isArray(state.worldEvents) ? state.worldEvents : [];
+    notified = state.notified && typeof state.notified === 'object' ? state.notified : {};
+    write('ci4_video_history', videoHistory);
+    write('ci4_notifications', notifications);
+    write('ci4_world_events', worldEvents);
+    write('ci4_notified', notified);
+    render4();
+  };
+
   const originalRenderAll = window.renderAll;
   if (typeof originalRenderAll === 'function') window.renderAll = function () {
     originalRenderAll();
