@@ -46,7 +46,7 @@ const uploadTitles={
  Other:['A new project begins','Trying something different','A big update','Behind the scenes']
 };
 const uploadStyleTitles={
- mixed:null,series:['{idea} — Episode {episode}','The {idea} series continues','Part {episode}: {idea}'],
+ mixed:null,gaming:['Gameplay: {idea}','I tried {idea} in-game','Can I beat {idea}?','The best moments from {idea}','Playing {idea} with the community','My {idea} challenge run'],series:['{idea} — Episode {episode}','The {idea} series continues','Part {episode}: {idea}'],
  challenge:['I tried {idea}…','Can I complete {idea}?','The ultimate {idea} challenge'],
  tutorial:['How to {idea}','A beginner’s guide to {idea}','Step by step: {idea}'],
  commentary:['We need to talk about {idea}','My honest thoughts on {idea}','Why everyone is discussing {idea}'],
