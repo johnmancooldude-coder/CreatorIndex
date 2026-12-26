@@ -153,16 +153,30 @@ compilation:["the funniest moments","the best community clips","the biggest fail
 shorts:["one quick trick","the moment it all changed","a surprising fact","the fastest way to understand it","one detail you missed","a tiny experiment","the best moment in seconds","a quick before and after","one question answered","a 30-second challenge"]
 };
 function buildTitlePool(key,ideas){let frames=titleFrames,topics=ideas||styleTitleIdeas.mixed,out=[];for(const topic of topics){for(const frame of frames){out.push(frame.replace(/\{idea\}/g,topic))}}return out}
+const youtuberTitleFrames=[
+ 'I DID NOT expect this...','This was a HUGE mistake','You guys asked for this...','I finally did it.','This actually worked?!','I tried it so you don’t have to','The craziest thing just happened','We need to try this again','I think we broke it','This is getting out of hand','I can’t believe this happened','So that just happened...','I spent WAY too long on this','You won’t believe how this ended','This might be my best one yet','The update is FINALLY here','I challenged my viewers to...','I let my subscribers decide','Things got a little chaotic','This took an unexpected turn','I was NOT ready for this','We actually pulled it off','The ending caught me off guard','I had to see if this was real','Nobody told me about this'
+];
 function pickCreatorTitle(c){
  let style=c.uploadStyle||'mixed',category=c.category||'Other';
  let ideas=style!=='mixed'?(styleTitleIdeas[style]||styleTitleIdeas.mixed):(categoryTitleIdeas[category]||categoryTitleIdeas.Other);
  let used=new Set(videos.map(v=>String(v.title||'').trim().toLocaleLowerCase()));
+ let classic=(uploadStyleTitles[style]||uploadTitles[category]||uploadTitles.Other||[]).filter(Boolean);
  let title='';
- for(let tries=0;tries<30;tries++){
-  let topic=ideas[Math.floor(Math.random()*ideas.length)]||'New upload';
-  topic=topic.trim().replace(/^[a-z]/,x=>x.toUpperCase());
-  let variants=[topic,topic.replace(/^The /,'').replace(/^A /,'').replace(/^An /,'')];
-  title=variants[Math.floor(Math.random()*variants.length)];
+ for(let tries=0;tries<40;tries++){
+  let topic=(ideas[Math.floor(Math.random()*ideas.length)]||'a new video').trim();
+  let clean=topic.replace(/^(a|an|the) /i,'');
+  let mode=Math.random();
+  if(mode<.34){
+   title=Math.random()<.5?topic:clean;
+  }else if(mode<.67&&classic.length){
+   let frame=classic[Math.floor(Math.random()*classic.length)];
+   title=frame.replace(/\{idea\}/g,clean).replace(/\{episode\}/g,String((+c.episode||0)+1));
+  }else{
+   let frame=youtuberTitleFrames[Math.floor(Math.random()*youtuberTitleFrames.length)];
+   title=frame.includes('{idea}')?frame.replace(/\{idea\}/g,clean):frame;
+   if(Math.random()<.42)title+=' | '+clean;
+  }
+  title=title.trim();
   if(!used.has(title.toLocaleLowerCase()))break;
  }
  return uniqueScheduledTitle(title,c)
