@@ -51,7 +51,7 @@ async function load(id){
     if(acts&&!document.getElementById('saveNowBtn'))acts.insertAdjacentHTML('afterbegin','<span id="cloudFlag" class="btn sm">☁ Cloud synced</span><button class="btn" id="saveNowBtn" type="button">Save now</button><button class="btn" id="saveSwitch" type="button">Switch save</button>');
     document.getElementById('saveNowBtn').onclick=async()=>{let b=document.getElementById('saveNowBtn');b.disabled=true;b.textContent='Saving…';let err=await saveNow();b.disabled=false;b.textContent=err?'Retry save':'Save now'};
     document.getElementById('saveSwitch').onclick=async()=>{let err=await saveNow();if(err){alert('Your current save could not be confirmed. Staying in this universe so you do not lose it.');return}clearInterval(timer);saveId=null;localStorage.removeItem('ci_active_save');managerOpen=false;manager()};
-    renderAll();running=true;pauseBtn.textContent='Ⅱ Pause';simState.textContent='Simulation running';startTimer();toast('Cloud save loaded');
+    renderAll();running=true;const pauseControl=document.getElementById('pauseBtn'),simStatus=document.getElementById('simState');if(pauseControl)pauseControl.textContent='Ⅱ Pause';if(simStatus)simStatus.textContent='Simulation running';if(typeof startTimer==='function')startTimer();toast('Cloud save loaded');
   }catch(error){showLoadError(id,error)}
 }
 function snapshot(){return {creators:structuredClone(creators),videos:structuredClone(videos),history:structuredClone(history),activity:structuredClone(activity),newsItems:structuredClone(newsItems),collabs:structuredClone(collabs),simDay,ci4:(()=>{let x=window.ci4ExportState?window.ci4ExportState():null;if(x&&window.ci5ExportState)x.v5=window.ci5ExportState();return x})()}}
