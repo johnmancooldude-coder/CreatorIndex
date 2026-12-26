@@ -4,7 +4,8 @@
 const $=id=>document.getElementById(id), read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(_){return d}}, put=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.floor(Number(n)||0).toLocaleString('en-US');
-let state=read('ci5_state',{videos:{},creators:{},career:[],streams:[],collabs:[],lastDay:0});
+function normalizeState(x){x=x&&typeof x==='object'?x:{};return {...x,videos:x.videos&&typeof x.videos==='object'?x.videos:{},creators:x.creators&&typeof x.creators==='object'?x.creators:{},career:Array.isArray(x.career)?x.career:[],streams:Array.isArray(x.streams)?x.streams:[],collabs:Array.isArray(x.collabs)?x.collabs:[],lastDay:Number(x.lastDay)||0}}
+let state=normalizeState(read('ci5_state',{}));
 let activeStream=null, pageReady=false,lastPersist=Date.now();
 function videoState(v){return state.videos[v.id]||(state.videos[v.id]={retention:35+Math.random()*45,likes:0,comments:[],lastViews:Math.floor(+v.views||0),recommendation:1,impressions:0,subsFromVideo:0})}
 function creatorState(c){return state.creators[c.id]||(state.creators[c.id]={reputation:70,era:'Growing',lastSubs:+c.subs||0})}
@@ -35,7 +36,7 @@ function render(){
 function init(){if(pageReady)return;let nav=document.querySelector('nav.nav'),main=document.querySelector('main.main');if(!nav||!main)return;pageReady=true;let sec=document.createElement('section');sec.className='page';sec.id='ci5Platform';sec.innerHTML='<div class="panel"><div class="panelhead"><div><h2>CreatorIndex 5.0 — The Living Platform</h2><p class="muted">Recommendations, engagement, creator careers, collaborations and livestreams.</p></div></div><div id="ci5PlatformContent"></div></div>';main.appendChild(sec);let btn=document.createElement('button');btn.textContent='✦ CreatorIndex 5.0';btn.dataset.ci5Page='ci5Platform';btn.onclick=()=>{document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.querySelectorAll('nav.nav button').forEach(x=>x.classList.toggle('active',x===btn));sec.classList.add('active');$('pageTitle').textContent='CreatorIndex 5.0';$('pageSub').textContent='The living creator platform.';refresh();render()};nav.appendChild(btn);let style=document.createElement('style');style.textContent='.ci5-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px;margin:7px 0;border:1px solid var(--line);border-radius:9px;background:var(--panel)}.ci5-row span{display:grid;gap:3px}.ci5-row small{display:block;color:var(--muted);font-size:11px}.ci5-row:has(small){align-items:center}.panel .toolbar{margin:10px 0}#ci5Retention{vertical-align:middle;margin-left:12px}';document.head.appendChild(style);refresh()}
 const oldExport=window.ci4ExportState,oldImport=window.ci4ImportState;
 window.ci5ExportState=()=>JSON.parse(JSON.stringify(state));
-window.ci5ImportState=x=>{state=x&&typeof x==='object'?x:{videos:{},creators:{},career:[],streams:[],collabs:[],lastDay:0};put('ci5_state',state);refresh();render()};
+window.ci5ImportState=x=>{state=normalizeState(x);put('ci5_state',state);refresh();render()};
 const oldRender=window.renderAll;if(typeof oldRender==='function')window.renderAll=function(){oldRender();refresh();render()};
 const oldTick=window.continuousTick;if(typeof oldTick==='function')window.continuousTick=function(){oldTick();streamTick();refresh();render();if(Date.now()-lastPersist>10000){lastPersist=Date.now();save()}};
 document.addEventListener('DOMContentLoaded',init);
