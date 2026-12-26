@@ -9,7 +9,7 @@
  let mode='signin';
  const say=t=>msg.textContent=t;
  function showAccount(){gate.style.display='none';}
- function showRecovery(){document.getElementById('authCard').style.display='none';recovery.style.display='block';wait.style.display='none';gate.style.display='flex';}
+ function showRecovery(){document.getElementById('authCard').style.display='none';recovery.style.display='flex';wait.style.display='none';gate.style.display='flex';}
  function hideRecovery(){recovery.style.display='none';document.getElementById('authCard').style.display='block';}
  function setMode(next){mode=next;document.getElementById('signInTab').classList.toggle('active',mode==='signin');document.getElementById('signUpTab').classList.toggle('active',mode==='signup');submit.textContent=mode==='signin'?'Sign in':'Create account';password.autocomplete=mode==='signin'?'current-password':'new-password';document.getElementById('forgotPassword').style.display=mode==='signin'?'block':'none';say('');}
  document.getElementById('signInTab').onclick=()=>setMode('signin');
