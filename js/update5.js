@@ -21,6 +21,7 @@ function makeCollab(){let a=$('ci5CollabA')?.value,b=$('ci5CollabB')?.value;if(!
 function reputationEvent(){let id=$('ci5RepCreator')?.value,c=creators.find(x=>x.id===id);if(!c)return;let x=creatorState(c),kind=$('ci5RepKind')?.value;if(kind==='controversy'){x.reputation=Math.max(0,x.reputation-10-Math.floor(Math.random()*16));c.baseDaily=Math.max(0,Math.floor((Number(c.baseDaily??c.daily)||0)*.92));c.daily=c.baseDaily;event(c.name+' faces controversy','Reputation and audience confidence took a hit.','Reputation')}else{x.reputation=Math.min(100,x.reputation+8);c.baseDaily=Math.floor((Number(c.baseDaily??c.daily)||0)*1.03);c.daily=c.baseDaily;event(c.name+' had a reputation boost','Positive community feedback improved reputation.','Reputation')}render();save()}
 function render(){
  const host=$('ci5PlatformContent');if(!host||!Array.isArray(creators)||!Array.isArray(videos))return;
+ const focused=document.activeElement;if(focused&&focused.tagName==='SELECT'&&focused.id&&focused.id.startsWith('ci5'))return;
  const selectedIds=['ci5CommentVideo','ci5StreamCreator','ci5CollabA','ci5CollabB','ci5RepCreator','ci5RepKind'];const selected=Object.fromEntries(selectedIds.map(id=>[id,$(id)?.value]));
  let top=videos.slice().sort((a,b)=>(b.ci5RecommendationScore||0)-(a.ci5RecommendationScore||0)).slice(0,8);
  let streamRows=state.streams.slice(0,8);
@@ -41,5 +42,6 @@ window.ci5ExportState=()=>JSON.parse(JSON.stringify(state));
 window.ci5ImportState=x=>{state=normalizeState(x);put('ci5_state',state);refresh();render()};
 const oldRender=window.renderAll;if(typeof oldRender==='function')window.renderAll=function(){oldRender();refresh();render()};
 const oldTick=window.continuousTick;if(typeof oldTick==='function')window.continuousTick=function(){oldTick();streamTick();refresh();render();if(Date.now()-lastPersist>10000){lastPersist=Date.now();save()}};
+document.addEventListener('focusout',e=>{if(e.target&&e.target.tagName==='SELECT'&&e.target.id&&e.target.id.startsWith('ci5'))setTimeout(render,0)});
 document.addEventListener('DOMContentLoaded',init);
 })();
