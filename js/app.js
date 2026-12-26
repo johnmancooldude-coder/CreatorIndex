@@ -153,7 +153,20 @@ compilation:["the funniest moments","the best community clips","the biggest fail
 shorts:["one quick trick","the moment it all changed","a surprising fact","the fastest way to understand it","one detail you missed","a tiny experiment","the best moment in seconds","a quick before and after","one question answered","a 30-second challenge"]
 };
 function buildTitlePool(key,ideas){let frames=titleFrames,topics=ideas||styleTitleIdeas.mixed,out=[];for(const topic of topics){for(const frame of frames){out.push(frame.replace(/\{idea\}/g,topic))}}return out}
-function pickCreatorTitle(c){let style=c.uploadStyle||'mixed',category=c.category||'Other',ideas=style!=='mixed'?(styleTitleIdeas[style]||styleTitleIdeas.mixed):(categoryTitleIdeas[category]||categoryTitleIdeas.Other);let pool=buildTitlePool(category+'-'+style,ideas);let title=pool[Math.floor(Math.random()*pool.length)];return uniqueScheduledTitle(title,c)}
+function pickCreatorTitle(c){
+ let style=c.uploadStyle||'mixed',category=c.category||'Other';
+ let ideas=style!=='mixed'?(styleTitleIdeas[style]||styleTitleIdeas.mixed):(categoryTitleIdeas[category]||categoryTitleIdeas.Other);
+ let used=new Set(videos.map(v=>String(v.title||'').trim().toLocaleLowerCase()));
+ let title='';
+ for(let tries=0;tries<30;tries++){
+  let topic=ideas[Math.floor(Math.random()*ideas.length)]||'New upload';
+  topic=topic.trim().replace(/^[a-z]/,x=>x.toUpperCase());
+  let variants=[topic,topic.replace(/^The /,'').replace(/^A /,'').replace(/^An /,'')];
+  title=variants[Math.floor(Math.random()*variants.length)];
+  if(!used.has(title.toLocaleLowerCase()))break;
+ }
+ return uniqueScheduledTitle(title,c)
+}
 function uniqueScheduledTitle(title,c){let base=String(title||'New upload').trim(),used=new Set(videos.map(v=>String(v.title||'').trim().toLocaleLowerCase()));if(!used.has(base.toLocaleLowerCase()))return base;let channel=String(c.name||'').trim(),candidate=base+' — '+channel;if(!used.has(candidate.toLocaleLowerCase()))return candidate;let n=2;while(used.has((candidate+' ('+n+')').toLocaleLowerCase()))n++;return candidate+' ('+n+')'}
 function normalizeCreator(c){if(!Number.isFinite(+c.baseDaily))c.baseDaily=Math.max(0,Number(c.daily)||0);if(!Number.isFinite(+c.uploadEvery))c.uploadEvery=7;if(!c.uploadUnit)c.uploadUnit='days';if(!c.uploadStyle)c.uploadStyle='mixed';if(!c.scheduleMode)c.scheduleMode='interval';if(!Array.isArray(c.uploadDays))c.uploadDays=[1,3,5];if(!Number.isFinite(+c.nextUploadDay))c.nextUploadDay=simDay+Math.max(1,uploadIntervalDays(c)||7);return c}
 function uploadIntervalDays(c){let n=Number(c.uploadEvery),unit=c.uploadUnit||'days',factor={hours:1/24,days:1,weeks:7,months:30,'6months':182.5}[unit]||1;if(!Number.isFinite(n)||n<=0)return 0;return n*factor}
