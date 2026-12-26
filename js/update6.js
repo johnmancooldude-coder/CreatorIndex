@@ -3,9 +3,23 @@
 'use strict';
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),fmt=n=>Math.floor(+n||0).toLocaleString();
 const pick=a=>a[Math.floor(Math.random()*a.length)];
-const nameStarts=['Mason','Jordan','Tyler','Alex','Sam','Jamie','Casey','Riley','Cameron','Dylan','Morgan','Taylor','Avery','Logan','Parker','Quinn','Elliot','Charlie','Harper','Ethan','Noah','Liam','Mia','Ava','Ella','Chloe','Zoe','Grace','Lucy','Ruby','Owen','Caleb','Wyatt','Luke','Henry','Jack','Leo','Miles','Eli','Nate','Ben','Max','Cole','Jake','Finn','Theo','Jules','Remy','Drew','Blake','Reese','Kai','Rowan','Sawyer','Emerson','Hayden','Spencer','Gabe','Toby','Wes','Jesse','Carter','Hunter','Landon','Connor','Peyton','Bailey','Sky','Kendall','Maddie','Sophie','Isla','Layla','Nora','Ivy','Lena','Sadie','Ellie','Holly','Brooke','Claire','Anna','Maya','Zara','Eva','Lola','Tessa','Millie','Freddie','Archie','George','Arthur','Oscar','Hugo','Felix','Rory','Jamie Lee','The Parkers','The Millers','The Carters'];
-const nameEnds=['After Hours','On The Go','Makes Stuff','Plays Games','In The Kitchen','Outdoors','At Home','And Friends','Explains It','Tries Things','Creates','Cooks','Builds','Reviews','Films','Draws','Explores','Talks','Plays','Projects','Workshop','Studio','Garage','Notebook','Corner','Channel','Show','Journal','Diaries','Club','Room','Lab','Life','World','Central','HQ','TV','Daily','Weekly','Unfiltered','Unplugged','And Co.','And Coffee','And Cameras','And Crafts','And Cars','And Games','And Music','And More','The Long Way','The Next Try','The Real Deal','Just Because','One More Time','Little Adventures','Big Ideas','Small Projects','Weekend Plans','Sunday Sessions','Late Night Takes','Morning Routine','The Side Project','Behind The Scenes','From Scratch','Out Of Office','Off The Clock','No Big Deal','Good Question','Worth A Try','A Bit Of Everything','The Daily Fix','The Recap','The Breakdown','The Backstory','The Test Run','The Practice Room','The Garage','The Kitchen Table','The Edit Room','The Playing Field','The Great Outdoors','The Front Porch','The Spare Room','The Local Spot','The Home Stretch','The Road Trip','The Deep Dive','The Short Version','The Full Story','The Honest Take','The Next Chapter','The Usual Stuff','Somewhere New','Around The House','Around The World','Made By Hand','Just For Fun','Out Here','Over Here','Keep It Moving','Good Times Only','A Work In Progress'];
-const makeChannelName=()=>{let used=new Set(creators.map(c=>String(c.name).toLowerCase()));for(let tries=0;tries<12000;tries++){let a=pick(nameStarts),b=pick(nameEnds),name=/^The /.test(b)?a+' '+b:a+' '+b;if(Math.random()<.18&&/^[A-Z][a-z]+$/.test(a))name=a+"'s "+b;if(!used.has(name.toLowerCase()))return name}return 'Channel '+Math.random().toString(36).slice(2,8)};
+const channelNameIdeas=[
+ 'mason','jordy','tyler','alex','sam','jamie','riley','dylan','morgan','taylor','logan','parker','quinn','elliot','charlie','ethan','noah','liam','caleb','owen','nate','ben','max','cole','jake','finn','theo','drew','blake','kai','rowan','sawyer','spencer','toby','wes','jesse','carter','connor','maddie','sophie','zoe','lucy','maya','nora','ivy','lena','sadie','ellie','brooke','claire','anna','tessa','millie',
+ 'mason plays','jordy','life with alex','the parker family','the millers','the carter house','sam cooks','jamie edits','riley outside','dylan makes','morgan reacts','tyler games','nate builds','max on wheels','just drew','its kai','hey its ellie','the weekend crew','good enough garage','late upload','one more take','small town clips','after school','side quest','mostly gaming','probably filming','the spare room','kitchen experiments','off cam','the usual lot','no plan studio','second channel energy','just messing around','bits and pieces','the sunday lot','home team videos','ordinary days','some guy online','the local boys','two mates gaming','our little corner','the edit desk','backseat opinions','coffee then chaos','not that serious','made by hand','the long way home'
+];
+const makeChannelName=()=>{
+ let used=new Set(creators.map(c=>String(c.name).toLowerCase()));
+ for(let tries=0;tries<500;tries++){
+  let name=pick(channelNameIdeas);
+  if(Math.random()<.24){
+   let suffix=pick(['plays','gaming','vlogs','cooks','makes','reacts','live','clips','outside','studio']);
+   name=name+' '+suffix;
+  }
+  name=name.replace(/\\s+/g,' ').trim();
+  if(!used.has(name.toLowerCase()))return name;
+ }
+ return 'new channel '+(creators.length+1);
+};
 const cats=['Gaming','Entertainment','Music','Education','Commentary','Sports','News','Technology','Vlogs','Food','Travel','Comedy','Podcasts','Science','Automotive','Fashion','DIY','Pets','Other'],first=['Nova','Pixel','Echo','Milo','Jade','Orbit','Cloud','Sunny','Rogue','Luna','Atlas','Cobalt','Indigo','Maple','Frost','Turbo','Velvet','Cosmic','Static','Neon','Wavy','Arctic','Wild'],last=['Plays','Studio','Central','Creates','TV','Daily','World','Zone','Media','Works','Live','Clips','Labs','Hub','Official','Archive','Corner','Nation','HQ'];
 let data={events:[],trend:'',lastDay:0};try{data={...data,...JSON.parse(localStorage.getItem('ci6_state')||'{}')}}catch(_){}
 const persist6=()=>{localStorage.setItem('ci6_state',JSON.stringify(data));if(typeof persist==='function')persist()};
