@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id), read=(k,d)=>{try{return JSON.parse(loca
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Math.floor(Number(n)||0).toLocaleString('en-US');
 let state=read('ci5_state',{videos:{},creators:{},career:[],streams:[],collabs:[],lastDay:0});
-let activeStream=null, pageReady=false;
+let activeStream=null, pageReady=false,lastPersist=Date.now();
 function videoState(v){return state.videos[v.id]||(state.videos[v.id]={retention:35+Math.random()*45,likes:0,comments:[],lastViews:Math.floor(+v.views||0),recommendation:1,impressions:0,subsFromVideo:0})}
 function creatorState(c){return state.creators[c.id]||(state.creators[c.id]={reputation:70,era:'Growing',lastSubs:+c.subs||0})}
 function event(title,body,type='Career'){state.career.unshift({id:'c5e'+Date.now()+Math.random(),day:typeof simDay!=='undefined'?simDay:1,title,body,type});state.career=state.career.slice(0,400);if(window.ci4ExportState){let x=window.ci4ExportState();x.worldEvents=[...(x.worldEvents||[]),{id:'c5e'+Date.now(),title,body,type,day:new Date().toISOString().slice(0,10)}].slice(-500);window.ci4ImportState(x)}save()}
@@ -37,6 +37,6 @@ const oldExport=window.ci4ExportState,oldImport=window.ci4ImportState;
 window.ci5ExportState=()=>JSON.parse(JSON.stringify(state));
 window.ci5ImportState=x=>{state=x&&typeof x==='object'?x:{videos:{},creators:{},career:[],streams:[],collabs:[],lastDay:0};put('ci5_state',state);refresh();render()};
 const oldRender=window.renderAll;if(typeof oldRender==='function')window.renderAll=function(){oldRender();refresh();render()};
-const oldTick=window.continuousTick;if(typeof oldTick==='function')window.continuousTick=function(){oldTick();streamTick();refresh();render();save()};
+const oldTick=window.continuousTick;if(typeof oldTick==='function')window.continuousTick=function(){oldTick();streamTick();refresh();render();if(Date.now()-lastPersist>10000){lastPersist=Date.now();save()}};
 document.addEventListener('DOMContentLoaded',init);
 })();
